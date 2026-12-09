@@ -1,0 +1,6 @@
+taskId,partType,operation,quantity,minutesPerUnit,requiredSkill
+T01,Вал,Токарная обработка,12,20,TURNING
+T02,Втулка,Токарная обработка,8,15,TURNING
+T03,Корпус,Фрезерование,10,18,MILLING
+T04,Пластина,Фрезерование,10,12,MILLING
+T05,Корпус,Сверление,12,8,DRILLING

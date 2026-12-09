@@ -1,0 +1,180 @@
+@startuml
+title Вариант 5. Самостоятельное распределение и оптимизация производственных заданий
+
+hide footbox
+autonumber
+
+participant "Менеджер\nSupervisorAgent" as M
+participant "Агент рабочего W1" as W1
+participant "Агент рабочего W2" as W2
+participant "Агент операции O1" as O1
+participant "Агент операции O2" as O2
+
+note over M
+Менеджер регистрирует участников,
+запускает этапы, считает среднюю загрузку
+и разброс F = loadMax - loadMin.
+Менеджер не выбирает рабочего
+для конкретного задания и не выбирает пару обмена.
+end note
+
+note over W1, W2
+Рабочий хранит должность, навыки,
+назначенные задания и текущую загрузку.
+Календарь, смены и точные интервалы
+в варианте 5 не учитываются.
+end note
+
+== 1. Инициализация ==
+
+par Регистрация агентов операций
+    O1 -> M: REGISTER(operation, requirements, demand)
+else
+    O2 -> M: REGISTER(operation, requirements, demand)
+end
+
+par Регистрация рабочих
+    W1 -> M: REGISTER(workerId, skills)
+else
+    W2 -> M: REGISTER(workerId, skills)
+end
+
+M -> M: Зафиксировать завершение регистрации
+M -> O1: START_DISTRIBUTION(activeWorkers)
+M -> O2: START_DISTRIBUTION(activeWorkers)
+M -> W1: CONFIG(workerProfiles, taskDefinitions)
+M -> W2: CONFIG(workerProfiles, taskDefinitions)
+
+== 2. Самостоятельное начальное распределение ==
+
+loop Пока существуют неназначенные детали
+    O1 -> W1: CFP(operation, allRemainingQuantity, requirements)
+    O1 -> W2: CFP(operation, allRemainingQuantity, requirements)
+
+    par Ответ W1
+        W1 -> W1: Проверить навык и должность
+        alt Операцию можно выполнять
+            W1 --> O1: PROPOSE(quantity, currentLoad)
+        else Операция недоступна
+            W1 --> O1: REFUSE(reason=incompatibleSkill)
+        end
+    else Ответ W2
+        W2 -> W2: Проверить навык и должность
+        alt Операцию можно выполнять
+            W2 --> O1: PROPOSE(quantity, currentLoad)
+        else Операция недоступна
+            W2 --> O1: REFUSE(reason=incompatibleSkill)
+        end
+    end
+
+    O1 -> O1: Выбрать предложения рабочих
+    O1 -> W1: ACCEPT_ASSIGNMENT(taskIds, quantity)
+    O1 -> W2: ACCEPT_ASSIGNMENT(taskIds, quantity)
+    W1 --> O1: ASSIGN_ACK(taskIds, newLoad)
+    W2 --> O1: ASSIGN_ACK(taskIds, newLoad)
+    O1 --> M: ASSIGNED(operation, quantity)
+end
+
+note over O1, O2
+O2 выполняет тот же цикл для своей операции.
+Операционный агент рассылает всю оставшуюся потребность,
+а рабочий сам предлагает количество деталей.
+end note
+
+alt Для некоторой операции нет подходящего навыка
+    O1 --> M: OPERATION_FAILED(operation, reason)
+    M -> M: Сообщить о неназначенном остатке
+else Все операции распределены
+    O1 --> M: OPERATION_DONE
+    O2 --> M: OPERATION_DONE
+end
+
+M -> W1: REPORT_LOAD
+M -> W2: REPORT_LOAD
+W1 --> M: LOAD(workerId, loadW1)
+W2 --> M: LOAD(workerId, loadW2)
+M -> M: Рассчитать Wavg и F0
+
+== 3. Самостоятельный поиск и согласование обменов ==
+
+M -> W1: BALANCE_START(Wavg, roster, F0)
+M -> W2: BALANCE_START(Wavg, roster, F0)
+
+loop Пока существует допустимое улучшение
+    par Локальная оценка загрузки
+        W1 -> W1: Определить отклонение от Wavg
+    else
+        W2 -> W2: Определить отклонение от Wavg
+    end
+
+    alt W1 тяжелее среднего
+        W1 -> W1: Выбрать часть задания для передачи
+        W1 -> W2: EXCHANGE_PROPOSE(taskPart, senderLoad)
+        W2 -> W2: Проверить навык,\nсобственную выгоду и новую загрузку
+        alt Обмен улучшает баланс
+            W2 --> W1: EXCHANGE_ACCEPT(taskPart)
+            W1 -> W1: Временно заблокировать часть задания
+            W2 -> W2: Временно заблокировать принимаемую часть
+            W1 -> W2: TRANSFER_COMMIT(taskPart)
+            W2 -> W2: Добавить часть задания
+            W1 -> W1: Удалить переданную часть задания
+            W1 -> W2: UNLOCK(taskPart)
+            W2 -> W1: EXCHANGE_DONE(newLoads)
+        else Обмен не улучшает загрузку
+            W2 --> W1: EXCHANGE_REFUSE(reason)
+        end
+    else W2 тяжелее среднего
+        W2 -> W2: Выбрать часть задания для передачи
+        W2 -> W1: EXCHANGE_PROPOSE(taskPart, senderLoad)
+        W1 -> W1: Проверить навык,\nсобственную выгоду и новую загрузку
+        alt Обмен улучшает баланс
+            W1 --> W2: EXCHANGE_ACCEPT(taskPart)
+            W2 -> W2: Заблокировать часть задания
+            W1 -> W1: Заблокировать принимаемую часть
+            W2 -> W1: TRANSFER_COMMIT(taskPart)
+            W1 -> W1: Добавить часть задания
+            W2 -> W2: Удалить переданную часть задания
+            W2 -> W1: UNLOCK(taskPart)
+            W1 -> W2: EXCHANGE_DONE(newLoads)
+        else Обмен не улучшает загрузку
+            W1 --> W2: EXCHANGE_REFUSE(reason)
+        end
+    else Загрузки равны или подходящего обмена нет
+        W1 -> W1: Продолжить поиск допустимой пары
+        W2 -> W2: Продолжить поиск допустимой пары
+    end
+
+    W1 --> M: LOAD_UPDATE(loadW1)
+    W2 --> M: LOAD_UPDATE(loadW2)
+    M -> M: Пересчитать F и счётчики остановки
+
+    alt F улучшился
+        M -> W1: CONTINUE_BALANCE(F)
+        M -> W2: CONTINUE_BALANCE(F)
+    else Нет улучшения, рост F или истёк тайм-аут
+        M -> W1: STOP_BALANCE(reason)
+        M -> W2: STOP_BALANCE(reason)
+        break
+    end
+end
+
+note over M
+Критерии остановки:
+F = 0, достигнут лимит обменов без нового минимума,
+разброс растёт несколько раз подряд или
+долго не было завершённого обмена.
+end note
+
+== 4. Завершение ==
+
+M -> W1: REPORT_FINAL
+M -> W2: REPORT_FINAL
+W1 --> M: FINAL_ASSIGNMENT(workerId, tasks, load)
+W2 --> M: FINAL_ASSIGNMENT(workerId, tasks, load)
+M -> M: Сформировать отчёт и записать результат
+M -> O1: STOP
+M -> O2: STOP
+M -> W1: STOP
+M -> W2: STOP
+
+@enduml

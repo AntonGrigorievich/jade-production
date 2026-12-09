@@ -1,0 +1,11 @@
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/ServerLauncher.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/WorkerLauncher.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/agent/OperationAgent.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/agent/SupervisorAgent.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/agent/WorkerAgent.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/io/PlanLoader.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/io/PlanWriter.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/model/ProductionProblem.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/model/ProductionTask.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/model/WorkerProfile.java
+/Users/punk/Documents/уник/лабы/СИИ/jade-production/src/main/java/ru/lab/jadeproduction/protocol/Protocol.java
